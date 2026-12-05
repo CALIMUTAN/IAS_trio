@@ -98,7 +98,7 @@ Route::middleware('auth')->group(function () {
 
     // ACTIVITY: ADMIN + SUPER ADMIN
     Route::middleware('role:admin,super_admin')->get('activity', function () {
-        return view('activity', [
+        return view('admin.activity', [
             'logs' => ActivityLog::with('user')->latest()->paginate(30),
         ]);
     })->name('activity');

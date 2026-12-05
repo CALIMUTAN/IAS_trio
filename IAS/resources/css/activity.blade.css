@@ -1,0 +1,108 @@
+/* Page spacing */
+.py-6.max-w-6xl {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+}
+
+/* Page title */
+header h2 {
+    color: #172554;
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+/* Back to dashboard button */
+a[href*="dashboard"] {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid #dbe3ef;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+a[href*="dashboard"]:hover {
+    transform: translateY(-1px);
+    background: #eff6ff;
+}
+
+/* Table card */
+.bg-white.shadow.rounded {
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 25px rgb(15 23 42 / 7%);
+}
+
+/* Table */
+table.min-w-full {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+table thead {
+    background: #f1f5f9;
+}
+
+table th {
+    padding: 1rem 1.25rem;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+table td {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid #e2e8f0;
+    color: #475569;
+    font-size: 0.92rem;
+}
+
+table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+table tbody tr:hover {
+    background: #f8fafc;
+}
+
+table tbody tr td:first-child {
+    color: #1e293b;
+    font-weight: 600;
+}
+
+table tbody tr td:last-child {
+    color: #64748b;
+    white-space: nowrap;
+}
+
+/* Empty state */
+table td[colspan="3"] {
+    padding: 3rem 1rem;
+    color: #64748b;
+    text-align: center;
+}
+
+/* Small screens */
+@media (max-width: 640px) {
+    .py-6.max-w-6xl {
+        padding: 1.25rem 1rem;
+    }
+
+    table th,
+    table td {
+        padding: 0.8rem;
+    }
+}
