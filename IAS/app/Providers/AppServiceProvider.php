@@ -2,10 +2,11 @@
 
 namespace App\Providers;
 
-use App\Models\AuditLog;
+use App\Models\ActivityLog;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,12 +17,22 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Password::defaults(function () {
+            $rule = Password::min(8)
+                ->letters()
+                ->mixedCase()
+                ->numbers()
+                ->symbols();
+
+            return $this->app->isProduction()
+                ? $rule->uncompromised()
+                : $rule;
+        });
+
         Event::listen(Login::class, function (Login $event) {
-            AuditLog::create([
-                'user_id'     => $event->user->id,
-                'action'      => 'login',
-                'description' => 'Logged in',
-                'ip_address'  => request()->ip(),
+            ActivityLog::create([
+                'user_id' => $event->user->id,
+                'action'  => 'Logged in',
             ]);
         });
     }

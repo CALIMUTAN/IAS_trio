@@ -41,7 +41,7 @@
 
                 <a href="{{ route('activity') }}"
                    class="bg-white p-6 shadow rounded">
-                    <h4 class="font-semibold">Activity Logs</h4>
+                    <h4 class="font-semibold">Super Admin Activity Logs</h4>
                     <p class="text-gray-600 text-sm mt-2">
                         Activity Audit Log.
                     </p>

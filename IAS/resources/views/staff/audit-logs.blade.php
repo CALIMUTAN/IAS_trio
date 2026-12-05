@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">My Activity Log</h2>
+        <h2 class="font-semibold text-xl text-gray-800">My Audit Log</h2>
     </x-slot>
 
     <div class="py-6">
@@ -18,9 +18,7 @@
                     <thead class="bg-gray-50 text-left text-gray-600">
                         <tr>
                             <th class="px-6 py-3">Date</th>
-                            <th class="px-6 py-3">Action</th>
-                            <th class="px-6 py-3">Details</th>
-                            <th class="px-6 py-3">IP</th>
+                            <th class="px-6 py-3">Activity</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y">
@@ -29,15 +27,11 @@
                                 <td class="px-6 py-3 whitespace-nowrap">
                                     {{ $log->created_at->format('M d, Y h:i A') }}
                                 </td>
-                                <td class="px-6 py-3">
-                                    {{ ucfirst(str_replace('_', ' ', $log->action)) }}
-                                </td>
-                                <td class="px-6 py-3">{{ $log->description }}</td>
-                                <td class="px-6 py-3">{{ $log->ip_address }}</td>
+                                <td class="px-6 py-3">{{ $log->action }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-6 py-6 text-center text-gray-500">
+                                <td colspan="2" class="px-6 py-6 text-center text-gray-500">
                                     No activity yet.
                                 </td>
                             </tr>

@@ -37,7 +37,7 @@
                 <a href="{{ route('staff.audit-logs') }}"
                    class="block bg-white p-6 shadow rounded hover:bg-gray-50">
                     <h4 class="font-semibold text-gray-800">
-                        My Activity Log
+                        My Audit Log
                     </h4>
                     <p class="text-gray-600 text-sm mt-2">
                         View a history of your own actions.
