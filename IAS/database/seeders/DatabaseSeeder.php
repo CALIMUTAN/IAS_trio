@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Item;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -15,11 +16,33 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // One login per role
+        foreach ([
+            ['Carla Mendoza', 'super@example.com', 'super_admin'],
+            ['Ben Santos',    'admin@example.com', 'admin'],
+            ['Ana Reyes',     'staff@example.com', 'staff'],
+        ] as [$name, $email, $role]) {
+            User::create([
+                'name'     => $name,
+                'email'    => $email,
+                'role'     => $role,
+                'password' => 'password', // hashed automatically by the 'hashed' cast
+            ]);
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Sample hardware so the inventory page isn't empty
+        foreach ([
+            ['Dell Latitude 5440',  'Laptop',   'SN-1001', 'IT Room'],
+            ['Logitech MX Keys',    'Keyboard', 'SN-1002', 'IT Room'],
+            ['LG 27" Monitor',      'Monitor',  'SN-1003', 'Storage A'],
+            ['HP LaserJet Pro',     'Printer',  'SN-1004', '2nd Floor'],
+        ] as [$name, $category, $serial, $location]) {
+            Item::create([
+                'name'          => $name,
+                'category'      => $category,
+                'serial_number' => $serial,
+                'location'      => $location,
+            ]);
+        }
     }
 }
