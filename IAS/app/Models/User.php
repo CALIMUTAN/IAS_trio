@@ -32,7 +32,7 @@ class User extends Authenticatable
     {
         return $this->role === 'super_admin';
     }
-
+    public function auditLogs() { return $this->hasMany(AuditLog::class); }
     /**
      * Get the attributes that should be cast.
      *

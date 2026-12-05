@@ -12,7 +12,7 @@
                 Welcome, {{ auth()->user()->name }}!
             </h3>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
                 <a href="{{ route('items.index') }}"
                    class="block bg-white p-6 shadow rounded hover:bg-gray-50">
@@ -31,6 +31,16 @@
                     </h4>
                     <p class="text-gray-600 text-sm mt-2">
                         View and update your account information.
+                    </p>
+                </a>
+
+                <a href="{{ route('staff.audit-logs') }}"
+                   class="block bg-white p-6 shadow rounded hover:bg-gray-50">
+                    <h4 class="font-semibold text-gray-800">
+                        My Activity Log
+                    </h4>
+                    <p class="text-gray-600 text-sm mt-2">
+                        View a history of your own actions.
                     </p>
                 </a>
 
