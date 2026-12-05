@@ -16,8 +16,8 @@ return new class extends Migration
             $table->string('name');
             $table->string('category')->default('Other');
             $table->string('serial_number')->nullable()->unique();
-            $table->string('status')->default('in_stock'); // in_stock | checked_out | repair
-            $table->foreignId('holder_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedInteger('quantity')->default(0);
+            $table->string('status')->default('out_of_stock');
             $table->string('location')->nullable();
             $table->timestamps();
         });

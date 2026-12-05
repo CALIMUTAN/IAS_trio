@@ -4,18 +4,26 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['name', 'category', 'serial_number', 'status', 'holder_id', 'location'])]
+#[Fillable([
+    'name',
+    'category_id',
+    'serial_number',
+    'quantity',
+    'status',
+    'location'
+])]
 class Item extends Model
 {
     public const STATUSES = [
-        'in_stock'    => 'In stock',
-        'checked_out' => 'Checked out',
-        'repair'      => 'Repair',
+        'in_stock' => 'In Stock',
+        'out_of_stock' => 'Out of Stock',
+        'repair' => 'In Repair',
     ];
 
-    public function holder()
+    public function category(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'holder_id');
+        return $this->belongsTo(Category::class);
     }
 }

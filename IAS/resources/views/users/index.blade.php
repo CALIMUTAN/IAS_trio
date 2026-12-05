@@ -25,8 +25,10 @@
                                 <form method="POST" action="{{ route('users.role', $u) }}">
                                     @csrf @method('PATCH')
                                     <select name="role" onchange="this.form.submit()" class="rounded border-gray-300 text-sm">
-                                        @foreach (\App\Models\User::ROLES as $key => $label)
-                                            <option value="{{ $key }}" @selected($u->role === $key)>{{ $label }}</option>
+                                      @foreach (['admin' => 'Admin', 'staff' => 'Staff'] as $key => $label)
+                                        <option value="{{ $key }}" @selected($u->role === $key)>
+                                            {{ $label }}
+                                        </option>
                                         @endforeach
                                     </select>
                                 </form>
@@ -37,6 +39,10 @@
             </table>
         </div>
 
+        <a href="{{ route('superadmin.dashboard') }}"
+        class="inline-block bg-gray-600 text-black px-4 py-2 rounded hover:bg-gray-700 mb-4">
+            Back to Dashboard
+        </a>
         <form method="POST" action="{{ route('users.store') }}" class="bg-white shadow rounded p-6 space-y-3">
             @csrf
             <h3 class="font-semibold">Add user</h3>
@@ -45,9 +51,8 @@
                 <input name="email" type="email" value="{{ old('email') }}" placeholder="Email" required class="rounded border-gray-300">
                 <input name="password" type="password" placeholder="Password (min 8)" required class="rounded border-gray-300">
                 <select name="role" class="rounded border-gray-300">
-                    @foreach (\App\Models\User::ROLES as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
+                   <option value="admin">Admin</option>
+                    <option value="staff">Staff</option>
                 </select>
             </div>
             <button class="px-4 py-2 rounded bg-blue-600 text-white">Add user</button>
