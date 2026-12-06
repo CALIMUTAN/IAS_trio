@@ -1,0 +1,86 @@
+/* only on the login page styles */
+body:has(form[action*="login"]) {
+    background: linear-gradient(135deg, #111827, #312e81);
+}
+
+/* center the content */
+body:has(form[action*="login"]) > div {
+    min-height: 100vh;
+    justify-content: center;
+    padding: 24px;
+    background: transparent;
+}
+
+/* hides the logo */
+body:has(form[action*="login"]) > div > div:first-child {
+    display: none;
+}
+
+/* login panel/page container */
+body:has(form[action*="login"]) > div > div:last-child {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 440px;
+    margin-top: 0;
+    padding: 40px;
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 28%);
+}
+
+/* spacing in form sections */
+body:has(form[action*="login"]) form {
+    display: grid;
+    gap: 20px;
+}
+
+/* labels*/
+body:has(form[action*="login"]) form label {
+    color: #374151;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* email and password fields */
+body:has(form[action*="login"]) input[type="email"],
+body:has(form[action*="login"]) input[type="password"] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+}
+
+/* it highlights the selected field */
+body:has(form[action*="login"]) input:focus {
+    border-color: #6366f1;
+    outline: 3px solid rgb(99 102 241 / 15%);
+}
+
+/* color and size sa checkbox */
+body:has(form[action*="login"]) input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #4f46e5;
+}
+
+/* link style */
+body:has(form[action*="login"]) form a {
+    color: #4f46e5;
+    text-decoration: none;
+}
+
+/* login button*/
+body:has(form[action*="login"]) form button {
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 10px;
+    background: #4f46e5;
+    color: white;
+    cursor: pointer;
+}
+
+/* hover */
+body:has(form[action*="login"]) form button:hover {
+    background: #4338ca;
+}
