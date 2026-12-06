@@ -1,6 +1,6 @@
 /* only on the login page styles */
 body:has(form[action*="login"]) {
-    background: linear-gradient(135deg, #cec8c8, #ffffff);
+    background: linear-gradient(135deg, #b4b2b2, #ffffff);
 }
 
 /* center the content */
