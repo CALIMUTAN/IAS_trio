@@ -1,4 +1,5 @@
 @import "./login.blade.css";
+@import "./superadmin-dashboard.css";
 
 @tailwind base;
 @tailwind components;
