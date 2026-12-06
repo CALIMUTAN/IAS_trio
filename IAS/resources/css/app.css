@@ -1,5 +1,6 @@
 @import "./login.blade.css";
 @import "./forgot-password.blade.css";
+@import "./register.blade.css";
 
 @tailwind base;
 @tailwind components;
@@ -13,7 +14,7 @@
     margin: 0 auto 20px;
 }
 
-/* Turn the panel like a book page while keeping its hinge in place */
+/* transition animations for panel flipping */
 @keyframes panel-flip-out {
     to {
         transform: perspective(1200px) rotateY(360deg);

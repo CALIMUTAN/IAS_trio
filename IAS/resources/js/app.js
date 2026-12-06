@@ -6,7 +6,7 @@ Alpine.start();
 
 const authPanel = document.querySelector("body > div > div:last-child");
 const isAuthPage = document.querySelector(
-    'form[action*="login"], form[action*="forgot-password"]',
+    'form[action*="login"], form[action*="forgot-password"], form[action*="register"]',
 );
 
 if (authPanel && isAuthPage) {
@@ -15,7 +15,7 @@ if (authPanel && isAuthPage) {
 
 document.addEventListener("click", (event) => {
     const link = event.target.closest(
-        'a[href*="forgot-password"], a[href*="login"]',
+        'a[href*="forgot-password"], a[href*="login"], a[href*="register"]',
     );
 
     if (
