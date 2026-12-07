@@ -20,7 +20,7 @@ class ItemController extends Controller
         $items = Item::with('category')
             ->when($r->q, fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%$s%")
-                ->orWhere('serial_number', 'like', "%$s%")
+                ->orWhere('serial_number_index', Item::blindIndex($s))
                 ->orWhere('location', 'like', "%$s%")))
             ->when($r->category, fn ($q, $c) => $q->where('category_id', $c))
             ->latest()
@@ -107,7 +107,7 @@ class ItemController extends Controller
         $this->syncStatus($item);
 
         ActivityLog::record(
-            "Added {$d['quantity']} units to {$item->name}. New quantity: {$item->quantity}"
+            "Added {$d['quantity']} unit(s) to {$item->name}. New quantity: {$item->quantity}"
         );
 
         return back()->with('ok', 'Stock added successfully.');
@@ -129,7 +129,7 @@ class ItemController extends Controller
         $this->syncStatus($item);
 
         ActivityLog::record(
-            "Deducted {$d['quantity']} units from {$item->name}. New quantity: {$item->quantity}"
+            "Deducted {$d['quantity']} unit(s) from {$item->name}. New quantity: {$item->quantity}"
         );
 
         return back()->with('ok', 'Stock deducted successfully.');
@@ -198,20 +198,34 @@ class ItemController extends Controller
     private function data(Request $r, ?Item $item = null): array
     {
         $d = $r->validate([
-            'name'          => ['required', 'string', 'max:255'],
-            'category_id'   => ['required', 'exists:categories,id'],
+            'name'        => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'exists:categories,id'],
             'serial_number' => [
                 'nullable',
                 'string',
                 'max:100',
-                Rule::unique('items', 'serial_number')->ignore($item?->id),
+                // serial_number is encrypted, so uniqueness is checked
+                // against the keyed hash (blind index), not the column itself.
+                function ($attribute, $value, $fail) use ($item) {
+                    if (! $value) {
+                        return;
+                    }
+
+                    $exists = Item::where('serial_number_index', Item::blindIndex($value))
+                        ->when($item, fn ($q) => $q->whereKeyNot($item->id))
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('This serial number already exists.');
+                    }
+                },
             ],
             'quantity' => ['required', 'integer', 'min:0'],
             'status'   => ['nullable', Rule::in(array_keys(Item::STATUSES))],
             'location' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $d['status'] = $d['status'] === 'repair'
+        $d['status'] = ($d['status'] ?? null) === 'repair'
             ? 'repair'
             : ($d['quantity'] > 0 ? 'in_stock' : 'out_of_stock');
 
