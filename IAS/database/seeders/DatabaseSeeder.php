@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -16,33 +17,48 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // One login per role
+        // Create one login account for each role
         foreach ([
             ['Carla Mendoza', 'super@example.com', 'super_admin'],
-            ['Ben Santos',    'admin@example.com', 'admin'],
-            ['Ana Reyes',     'staff@example.com', 'staff'],
+            ['Ben Santos', 'admin@example.com', 'admin'],
+            ['Ana Reyes', 'staff@example.com', 'staff'],
         ] as [$name, $email, $role]) {
-            User::create([
-                'name'     => $name,
-                'email'    => $email,
-                'role'     => $role,
-                'password' => 'password', // hashed automatically by the 'hashed' cast
+            User::updateOrCreate(
+                ['email' => $email],
+                [
+                    'name' => $name,
+                    'role' => $role,
+                    'password' => 'password',
+                ]
+            );
+        }
+
+        // Create inventory categories
+        $categories = [];
+
+        foreach (['Other', 'Laptop', 'Keyboard', 'Monitor', 'Printer'] as $name) {
+            $categories[$name] = Category::firstOrCreate([
+                'name' => $name,
             ]);
         }
 
-        // Sample hardware so the inventory page isn't empty
+        // Create sample hardware inventory
         foreach ([
-            ['Dell Latitude 5440',  'Laptop',   'SN-1001', 'IT Room'],
-            ['Logitech MX Keys',    'Keyboard', 'SN-1002', 'IT Room'],
-            ['LG 27" Monitor',      'Monitor',  'SN-1003', 'Storage A'],
-            ['HP LaserJet Pro',     'Printer',  'SN-1004', '2nd Floor'],
+            ['Dell Latitude 5440', 'Laptop', 'SN-1001', 'IT Room'],
+            ['Logitech MX Keys', 'Keyboard', 'SN-1002', 'IT Room'],
+            ['LG 27" Monitor', 'Monitor', 'SN-1003', 'Storage A'],
+            ['HP LaserJet Pro', 'Printer', 'SN-1004', '2nd Floor'],
         ] as [$name, $category, $serial, $location]) {
-            Item::create([
-                'name'          => $name,
-                'category'      => $category,
-                'serial_number' => $serial,
-                'location'      => $location,
-            ]);
+            Item::updateOrCreate(
+                ['serial_number' => $serial],
+                [
+                    'name' => $name,
+                    'category_id' => $categories[$category]->id,
+                    'location' => $location,
+                    'quantity' => 1,
+                    'status' => 'in_stock',
+                ]
+            );
         }
     }
 }

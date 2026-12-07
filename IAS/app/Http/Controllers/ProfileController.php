@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,13 +27,27 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill($request->validated());
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        // Which fields actually changed (ignore the verification timestamp)
+        $changed = array_values(array_diff(
+            array_keys($user->getDirty()),
+            ['email_verified_at']
+        ));
+
+        $user->save();
+
+        if (! empty($changed)) {
+            ActivityLog::record(
+                'Updated profile information (' . implode(', ', $changed) . ')'
+            );
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

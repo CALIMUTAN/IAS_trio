@@ -1,10 +1,11 @@
 <?php
+
 use App\Http\Controllers\CategoryController;
-use App\Models\User;
-use App\Models\ActivityLog;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\UserController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Home page
@@ -66,12 +67,15 @@ Route::middleware('auth')->group(function () {
     });
 
 
-    // STAFF DASHBOARD
+    // STAFF DASHBOARD + OWN AUDIT LOG
     Route::middleware('role:staff')->group(function () {
 
         Route::get('/staff/dashboard', function () {
             return view('staff.dashboard');
         })->name('staff.dashboard');
+
+        Route::get('/staff/audit-logs', [AuditLogController::class, 'index'])
+            ->name('staff.audit-logs');
     });
 
 
@@ -83,34 +87,35 @@ Route::middleware('auth')->group(function () {
 
     Route::post('items/{item}/return', [ItemController::class, 'return'])
         ->name('items.return');
-    
+
     Route::post('items/{item}/stock-in', [ItemController::class, 'stockIn'])
         ->name('items.stockIn');
 
     Route::post('items/{item}/stock-out', [ItemController::class, 'stockOut'])
-         ->name('items.stockOut');
+        ->name('items.stockOut');
 
-    // ACTIVITY: ADMIN + SUPER ADMIN
-    Route::middleware('role:admin,super_admin')->get('activity', function () {
-        return view('activity', [
-            'logs' => ActivityLog::with('user')->latest()->paginate(30),
-        ]);
-    })->name('activity');
-    // category
+
+    // AUDIT LOG (login activity + activity tabs): ADMIN + SUPER ADMIN
+    Route::middleware('role:admin,super_admin')
+        ->get('activity', [AuditLogController::class, 'all'])
+        ->name('activity');
+
+
+    // CATEGORIES: ADMIN + SUPER ADMIN
     Route::middleware('role:admin,super_admin')->group(function () {
-    Route::get('/categories', [CategoryController::class, 'index'])
-        ->name('categories.index');
 
-    Route::post('/categories', [CategoryController::class, 'store'])
-        ->name('categories.store');
+        Route::get('/categories', [CategoryController::class, 'index'])
+            ->name('categories.index');
 
-    Route::patch('/categories/{category}', [CategoryController::class, 'update'])
-        ->name('categories.update');
+        Route::post('/categories', [CategoryController::class, 'store'])
+            ->name('categories.store');
 
-    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
-        ->name('categories.destroy');
-});
+        Route::patch('/categories/{category}', [CategoryController::class, 'update'])
+            ->name('categories.update');
 
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
+            ->name('categories.destroy');
+    });
 
 });
 
