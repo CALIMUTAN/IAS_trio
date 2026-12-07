@@ -5,7 +5,6 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\UserController;
-use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -96,12 +95,10 @@ Route::middleware('auth')->group(function () {
         ->name('items.stockOut');
 
 
-    // ACTIVITY: ADMIN + SUPER ADMIN
-    Route::middleware('role:admin,super_admin')->get('activity', function () {
-        return view('admin.activity', [
-            'logs' => ActivityLog::with('user')->latest()->paginate(30),
-        ]);
-    })->name('activity');
+    // AUDIT LOG (login activity + activity tabs): ADMIN + SUPER ADMIN
+    Route::middleware('role:admin,super_admin')
+        ->get('activity', [AuditLogController::class, 'all'])
+        ->name('activity');
 
 
     // CATEGORIES: ADMIN + SUPER ADMIN
