@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'serial_number',
     'quantity',
     'status',
-    'location'
+    'location',
 ])]
 class Item extends Model
 {
@@ -22,6 +23,9 @@ class Item extends Model
         'repair' => 'In Repair',
     ];
 
+    /**
+     * Get the category associated with the item.
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
