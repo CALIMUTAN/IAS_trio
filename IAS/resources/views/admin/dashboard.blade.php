@@ -58,7 +58,7 @@
                 <h4 class="font-semibold text-gray-900">Audit Log</h4>
                 <p class="mt-1 text-sm text-gray-600">Login activity and activity audit log.</p>
             </a>
-
+        <x-backup-card />
         </div>
     </div>
 </x-app-layout>

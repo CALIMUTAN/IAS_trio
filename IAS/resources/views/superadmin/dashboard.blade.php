@@ -1,4 +1,5 @@
 <x-app-layout>
+    
     <x-slot name="header">
         <h2 class="text-xl font-semibold text-gray-900">
             Super Admin Dashboard
@@ -58,7 +59,7 @@
                 <h4 class="font-semibold text-gray-900">Super Admin Activity Logs</h4>
                 <p class="mt-1 text-sm text-gray-600">Activity Audit Log.</p>
             </a>
-
+        <x-backup-card />
         </div>
     </div>
 </x-app-layout>
