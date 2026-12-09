@@ -1,7 +1,10 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Models\BackupSetting;
+use App\Services\BackupScheduleService;
+use App\Models\BackupHistory;
+use App\Services\BackupService;
 use App\Models\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +19,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class BackupController extends Controller
 {
     // Only file names created by this controller are accepted
-    private const PATTERN = '/^backup_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_pre-restore)?\.sqlite$/';
+   private const PATTERN ='/^backup_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_automatic|_pre-restore)?\.sqlite$/';
 
     public function index(): View
     {
@@ -31,7 +34,9 @@ class BackupController extends Controller
             ->sortByDesc('date')
             ->values();
 
-        return view('backups.index', compact('backups'));
+        $settings = BackupSetting::current();
+
+        return view('backups.index', compact('backups', 'settings'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -144,4 +149,47 @@ class BackupController extends Controller
             // Logging must never break a backup or restore
         }
     }
+
+    public function updateSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'enabled' => 'nullable|boolean',
+            'frequency' => 'required|in:daily,weekly,monthly',
+            'backup_time' => 'required|date_format:H:i',
+            'day_of_week' => 'nullable|required_if:frequency,weekly|integer|min:0|max:6',
+            'day_of_month' => 'nullable|required_if:frequency,monthly|integer|min:1|max:31',
+            'retention_days' => 'required|in:7,15,30,60,90,forever',
+        ]);
+
+        $settings = BackupSetting::current();
+
+        $settings->update([
+            'enabled' => $request->boolean('enabled'),
+            'frequency' => $validated['frequency'],
+            'backup_time' => $validated['backup_time'] . ':00',
+
+            'day_of_week' => $validated['frequency'] === 'weekly'
+                ? $validated['day_of_week']
+                : null,
+
+            'day_of_month' => $validated['frequency'] === 'monthly'
+                ? $validated['day_of_month']
+                : null,
+
+            'retention_days' => $validated['retention_days'] === 'forever'
+                ? null
+                : (int) $validated['retention_days'],
+
+            'timezone' => 'Asia/Manila',
+        ]);
+
+        app(BackupScheduleService::class)
+            ->refreshNextRun($settings);
+
+        return back()->with(
+            'status',
+            'Automatic backup settings updated successfully.'
+        );
+    }
+
 }

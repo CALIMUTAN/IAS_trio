@@ -61,6 +61,9 @@ Route::middleware('auth')->group(function () {
 
         Route::delete('/backups/{file}', [BackupController::class, 'destroy'])
             ->name('backups.destroy');
+
+        Route::post('/backups/settings', [BackupController::class,'updateSettings'])
+        ->name('backups.settings');
     });
 
 

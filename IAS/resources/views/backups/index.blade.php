@@ -21,13 +21,21 @@
             <p class="text-sm text-gray-600">
                 Create a snapshot of the database, download it, or restore the system to an earlier snapshot.
             </p>
-            <form method="POST" action="{{ route('backups.store') }}">
-                @csrf
-                <button type="submit"
-                        class="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2">
-                    Create backup now
-                </button>
-            </form>
+
+            {{-- Backup buttons --}}
+            <div class="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:ml-auto">
+
+                <form method="POST" action="{{ route('backups.store') }}">
+                    @csrf
+                    <button type="submit"
+                            class="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2">
+                        Create backup now
+                    </button>
+                </form>
+
+                <x-automatic-backup :settings="$settings" />
+
+            </div>
         </div>
 
         <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -49,11 +57,16 @@
                                 </td>
                                 <td class="px-6 py-4 text-gray-900">
                                     {{ $b['name'] }}
-                                    @if ($b['auto'])
-                                        <span class="ml-2 rounded-full border border-gray-300 px-2 py-0.5 text-xs text-gray-600">
-                                            before restore
-                                        </span>
-                                    @endif
+
+                                    <span class="ml-2 rounded-full border border-gray-300 px-2 py-0.5 text-xs text-gray-600">
+                                        @if (str_ends_with($b['name'], '_automatic.sqlite'))
+                                            Automatic
+                                        @elseif (str_ends_with($b['name'], '_pre-restore.sqlite'))
+                                            Before restore
+                                        @else
+                                            Manual
+                                        @endif
+                                    </span>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-600">{{ $b['size'] }}</td>
                                 <td class="px-6 py-4">
