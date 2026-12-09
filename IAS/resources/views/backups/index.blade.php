@@ -49,7 +49,7 @@
                             <th class="px-6 py-3 font-semibold">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody id="backupTableBody" class="divide-y divide-gray-200">
                         @forelse ($backups as $b)
                             <tr class="hover:bg-gray-50">
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-600">
@@ -114,4 +114,46 @@
             </div>
         </div>
     </div>
+
+    {{-- Automatic table refresh --}}
+    <script>
+        const backupTable = document.getElementById('backupTableBody');
+        let refreshing = false;
+
+        function canRefresh() {
+            return !document.querySelector('dialog[open]') &&
+                !backupTable.contains(document.activeElement) &&
+                !backupTable.querySelector('input[type="password"]:not(:placeholder-shown)');
+        }
+
+        async function refreshBackupTable() {
+            if (refreshing || !canRefresh()) return;
+
+            refreshing = true;
+
+            try {
+                const response = await fetch(window.location.href, {
+                    cache: 'no-store'
+                });
+
+                if (!response.ok) return;
+
+                const html = await response.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const updatedTable = doc.getElementById('backupTableBody');
+
+                if (updatedTable && canRefresh() &&
+                    backupTable.innerHTML !== updatedTable.innerHTML) {
+                    backupTable.innerHTML = updatedTable.innerHTML;
+                }
+            } catch (error) {
+                console.error('Backup table refresh failed:', error);
+            } finally {
+                refreshing = false;
+            }
+        }
+
+        setInterval(refreshBackupTable, 10000);
+    </script>
+
 </x-app-layout>
