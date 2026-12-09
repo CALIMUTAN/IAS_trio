@@ -1,195 +1,259 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\BackupSetting;
-use App\Services\BackupScheduleService;
-use App\Models\BackupHistory;
-use App\Services\BackupService;
-use App\Models\ActivityLog;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Number;
-use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Illuminate\Support\Str;
+use SQLite3;
+use RuntimeException;
+use Throwable;
 
 class BackupController extends Controller
 {
-    // Only file names created by this controller are accepted
-   private const PATTERN ='/^backup_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_automatic|_pre-restore)?\.sqlite$/';
-
-    public function index(): View
+    private function initialize(): void
     {
-        $backups = collect(File::files($this->dir()))
-            ->filter(fn ($f) => preg_match(self::PATTERN, $f->getFilename()))
-            ->map(fn ($f) => [
-                'name' => $f->getFilename(),
-                'size' => Number::fileSize($f->getSize()),
-                'date' => Carbon::createFromTimestamp($f->getMTime()),
-                'auto' => str_contains($f->getFilename(), '_pre-restore'),
-            ])
-            ->sortByDesc('date')
-            ->values();
+        File::ensureDirectoryExists(database_path('backups'));
 
-        $settings = BackupSetting::current();
+        $path = database_path('backup_history.sqlite');
 
-        return view('backups.index', compact('backups', 'settings'));
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        try {
-            $name = $this->makeBackup();
-        } catch (\Throwable $e) {
-            return back()->withErrors(['backup' => 'Backup failed: ' . $e->getMessage()]);
+        if (!File::exists($path)) {
+            File::put($path, '');
         }
 
-        $this->log($request, 'Backup created', $name);
-
-        return back()->with('status', "Backup created: {$name}");
+        DB::connection('backup')->statement("
+            CREATE TABLE IF NOT EXISTS backups (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                filename TEXT NOT NULL UNIQUE,
+                size INTEGER NOT NULL,
+                created_by TEXT NOT NULL,
+                type TEXT NOT NULL DEFAULT 'manual',
+                checksum TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        ");
     }
 
-    public function download(string $file): BinaryFileResponse
+    public function index()
     {
-        return response()->download($this->path($file));
+        $this->initialize();
+
+        $backups = DB::connection('backup')
+            ->table('backups')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('backup', compact('backups'));
     }
 
-    public function restore(Request $request, string $file): RedirectResponse
+    public function store()
     {
-        $request->validate(['password' => ['required', 'string']]);
+        $this->initialize();
 
-        if (! Hash::check($request->password, $request->user()->password)) {
-            return back()->withErrors(['password' => 'Incorrect password. Restore cancelled.']);
-        }
+        $filename = 'backup_' . now()->format('Y-m-d_His')
+            . '_' . Str::random(8) . '.sqlite';
 
-        $path = $this->path($file);
+        $destination = database_path('backups/' . $filename);
+
+        $source = null;
+        $backup = null;
 
         try {
-            // Safety copy of the current data before overwriting it
-            $this->makeBackup('_pre-restore');
+            $source = new SQLite3(
+                DB::connection('sqlite')->getDatabaseName(),
+                SQLITE3_OPEN_READONLY
+            );
 
-            $db = $this->dbPath();
-            DB::disconnect();
-            File::delete([$db . '-wal', $db . '-shm']);
-            File::copy($path, $db);
-        } catch (\Throwable $e) {
-            return back()->withErrors(['backup' => 'Restore failed: ' . $e->getMessage()]);
-        }
+            $backup = new SQLite3($destination);
 
-        $this->log($request, 'Backup restored', $file);
+            $source->enableExceptions(true);
+            $backup->enableExceptions(true);
 
-        return redirect()->route('dashboard')->with('status', "Database restored from {$file}");
-    }
+            $source->busyTimeout(5000);
+            $backup->busyTimeout(5000);
 
-    public function destroy(Request $request, string $file): RedirectResponse
-    {
-        File::delete($this->path($file));
-        $this->log($request, 'Backup deleted', $file);
+            if (!$source->backup($backup)) {
+                throw new RuntimeException('Backup failed.');
+            }
 
-        return back()->with('status', "Deleted {$file}");
-    }
+            if ($backup->querySingle('PRAGMA integrity_check') !== 'ok') {
+                throw new RuntimeException('Backup integrity check failed.');
+            }
 
-    /* ---------- helpers ---------- */
+            $backup->close();
+            $backup = null;
 
-    private function dir(): string
-    {
-        $dir = database_path('back_up_records');
-        File::ensureDirectoryExists($dir);
+            $source->close();
+            $source = null;
 
-        return $dir;
-    }
+            $checksum = hash_file('sha256', $destination);
 
-    private function dbPath(): string
-    {
-        $db = config('database.connections.' . config('database.default') . '.database');
+            if ($checksum === false) {
+                throw new RuntimeException('Checksum generation failed.');
+            }
 
-        return realpath($db) ?: realpath(base_path($db)) ?: $db;
-    }
-
-    private function path(string $file): string
-    {
-        abort_unless(preg_match(self::PATTERN, $file), 404);
-
-        $path = $this->dir() . DIRECTORY_SEPARATOR . $file;
-        abort_unless(File::exists($path), 404);
-
-        return $path;
-    }
-
-    private function makeBackup(string $suffix = ''): string
-    {
-        $name   = 'backup_' . now()->format('Y-m-d_H-i-s') . $suffix . '.sqlite';
-        $target = $this->dir() . DIRECTORY_SEPARATOR . $name;
-
-        try {
-            // Consistent snapshot of the database
-            DB::statement('VACUUM INTO ' . DB::connection()->getPdo()->quote($target));
-        } catch (\Throwable $e) {
-            File::copy($this->dbPath(), $target);
-        }
-
-        return $name;
-    }
-
-    private function log(Request $request, string $action, string $file): void
-    {
-        try {
-            ActivityLog::create([
-                'user_id'     => $request->user()->id,
-                'category'    => 'backup',
-                'action'      => $action,
-                'description' => $file,
-                'ip_address'  => $request->ip(),
-                'browser'     => $request->userAgent(),
+            DB::connection('backup')->table('backups')->insert([
+                'filename'   => $filename,
+                'size'       => File::size($destination),
+                'created_by' => auth()->user()->name,
+                'type'       => 'manual',
+                'checksum'   => $checksum,
+                'created_at' => now()->toDateTimeString(),
             ]);
-        } catch (\Throwable $e) {
-            // Logging must never break a backup or restore
+
+            return back()->with('success', 'Backup created successfully.');
+
+        } catch (Throwable $e) {
+            $backup?->close();
+            $source?->close();
+
+            File::delete($destination);
+
+            report($e);
+
+            return back()->with('error', 'Unable to create database backup.');
         }
+    }    
+        private function validateBackup(string $path): void
+{
+    $database = new SQLite3($path, SQLITE3_OPEN_READONLY);
+    $database->enableExceptions(true);
+
+    try {
+        $database->exec('PRAGMA trusted_schema = OFF');
+
+        if ($database->querySingle('PRAGMA integrity_check') !== 'ok') {
+            throw new RuntimeException('Invalid database integrity.');
+        }
+
+        $requiredTables = [
+            'users',
+            'items',
+            'categories',
+            'activity_logs',
+            'audit_logs',
+            'migrations',
+        ];
+
+        foreach ($requiredTables as $table) {
+            $exists = $database->querySingle(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'table' AND name = '$table'"
+            );
+
+            if (!$exists) {
+                throw new RuntimeException(
+                    "Required table missing: $table"
+                );
+            }
+        }
+    } finally {
+        $database->close();
+    }
+}
+       private function findBackup(int $id)
+    {
+        $this->initialize();
+
+        $backup = DB::connection('backup')
+            ->table('backups')
+            ->where('id', $id)
+            ->first();
+
+        abort_unless($backup, 404);
+
+        return $backup;
     }
 
-    public function updateSettings(Request $request)
+    public function download(int $backup)
     {
-        $validated = $request->validate([
-            'enabled' => 'nullable|boolean',
-            'frequency' => 'required|in:daily,weekly,monthly',
-            'backup_time' => 'required|date_format:H:i',
-            'day_of_week' => 'nullable|required_if:frequency,weekly|integer|min:0|max:6',
-            'day_of_month' => 'nullable|required_if:frequency,monthly|integer|min:1|max:31',
-            'retention_days' => 'required|in:7,15,30,60,90,forever',
+        $record = $this->findBackup($backup);
+
+        $path = database_path('backups/' . $record->filename);
+
+        abort_unless(File::isFile($path), 404, 'Backup file not found.');
+
+        if (hash_file('sha256', $path) !== $record->checksum) {
+            return back()->with('error', 'Backup integrity check failed.');
+        }
+
+        return response()->download($path);
+    }
+
+    public function destroy(int $backup)
+    {
+        $record = $this->findBackup($backup);
+
+        $path = database_path('backups/' . $record->filename);
+
+        try {
+            if (File::exists($path) && !File::delete($path)) {
+                throw new RuntimeException('Unable to delete backup file.');
+            }
+
+            DB::connection('backup')
+                ->table('backups')
+                ->where('id', $backup)
+                ->delete();
+
+            return back()->with('success', 'Backup deleted successfully.');
+
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Unable to delete backup.');
+        }
+    }
+    public function upload(Request $request)
+{
+    $request->validate([
+        'backup_file' => ['required', 'file', 'max:51200'],
+    ]);
+
+    $this->initialize();
+
+    $file = $request->file('backup_file');
+
+    if (strtolower($file->getClientOriginalExtension()) !== 'sqlite') {
+        return back()->with('error', 'Only SQLite files are allowed.');
+    }
+
+    $filename = 'uploaded_' . now()->format('Y-m-d_His')
+        . '_' . Str::random(8) . '.sqlite';
+
+    $destination = database_path('backups/' . $filename);
+
+    try {
+        $file->move(database_path('backups'), $filename);
+
+        $this->validateBackup($destination);
+
+        $checksum = hash_file('sha256', $destination);
+
+        if ($checksum === false) {
+            throw new RuntimeException('Checksum generation failed.');
+        }
+
+        DB::connection('backup')->table('backups')->insert([
+            'filename'   => $filename,
+            'size'       => File::size($destination),
+            'created_by' => auth()->user()->name,
+            'type'       => 'uploaded',
+            'checksum'   => $checksum,
+            'created_at' => now()->toDateTimeString(),
         ]);
 
-        $settings = BackupSetting::current();
+        return back()->with('success', 'Backup uploaded successfully.');
 
-        $settings->update([
-            'enabled' => $request->boolean('enabled'),
-            'frequency' => $validated['frequency'],
-            'backup_time' => $validated['backup_time'] . ':00',
+    } catch (Throwable $e) {
+        File::delete($destination);
 
-            'day_of_week' => $validated['frequency'] === 'weekly'
-                ? $validated['day_of_week']
-                : null,
-
-            'day_of_month' => $validated['frequency'] === 'monthly'
-                ? $validated['day_of_month']
-                : null,
-
-            'retention_days' => $validated['retention_days'] === 'forever'
-                ? null
-                : (int) $validated['retention_days'],
-
-            'timezone' => 'Asia/Manila',
-        ]);
-
-        app(BackupScheduleService::class)
-            ->refreshNextRun($settings);
+        report($e);
 
         return back()->with(
-            'status',
-            'Automatic backup settings updated successfully.'
+            'error',
+            'Invalid or incompatible SQLite backup file.'
         );
     }
-
+}
 }

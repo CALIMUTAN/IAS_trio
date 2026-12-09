@@ -1,1 +1,3 @@
 *.sqlite*
+/backup_history.sqlite*
+/backups/
