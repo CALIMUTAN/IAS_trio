@@ -53,6 +53,14 @@ return [
         ],
 
 
+        // Backup history database
+        'backup' => [
+            'driver' => 'sqlite',
+            'database' => database_path('backup_history.sqlite'),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
