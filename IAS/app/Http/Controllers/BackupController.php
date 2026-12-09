@@ -96,7 +96,7 @@ class BackupController extends Controller
 
     private function dir(): string
     {
-        $dir = storage_path('app/backups');
+        $dir = database_path('back_up_records');
         File::ensureDirectoryExists($dir);
 
         return $dir;

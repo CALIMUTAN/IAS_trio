@@ -14,8 +14,7 @@ class BackupService
 {
     public function directory(): string
     {
-        $directory = storage_path('app/backups');
-
+        $directory = database_path('back_up_records');
         File::ensureDirectoryExists($directory);
 
         return $directory;
@@ -102,4 +101,38 @@ class BackupService
             throw $e;
         }
     }
+    public function cleanup(?int $retentionDays): void
+{
+    if ($retentionDays === null) {
+        return;
+    }
+
+    $expired = BackupHistory::where('type', 'automatic')
+        ->where('status', 'success')
+        ->whereNull('deleted_at')
+        ->where('completed_at', '<', now()->subDays($retentionDays))
+        ->get();
+
+    $latest = BackupHistory::where('type', 'automatic')
+        ->where('status', 'success')
+        ->whereNull('deleted_at')
+        ->latest('completed_at')
+        ->first();
+
+    foreach ($expired as $backup) {
+        if ($backup->id === $latest?->id) {
+            continue;
+        }
+
+        $path = $this->directory()
+            . DIRECTORY_SEPARATOR
+            . $backup->filename;
+
+        if (!File::exists($path) || File::delete($path)) {
+            $backup->update([
+                'deleted_at' => now(),
+            ]);
+        }
+    }
+}
 }
