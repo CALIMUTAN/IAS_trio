@@ -59,7 +59,16 @@
                 <h4 class="font-semibold text-gray-900">Super Admin Activity Logs</h4>
                 <p class="mt-1 text-sm text-gray-600">Activity Audit Log.</p>
             </a>
-        <x-backup-card />
+            <a href="{{ route('backups.index') }}"
+            class="group rounded-lg border border-gray-200 bg-white p-6 transition hover:border-black focus:outline-none focus-visible:ring-2 focus-visible:ring-black">
+                <span class="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-black text-white">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
+                    </svg>
+                </span>
+                <h4 class="font-semibold text-gray-900">Backup and Restore</h4>
+                <p class="mt-1 text-sm text-gray-600">Create and restore database backups.</p>
+            </a>
         </div>
     </div>
 </x-app-layout>

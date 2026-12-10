@@ -1,6 +1,10 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\BackupSetting;
+use App\Services\BackupService;
+use App\Services\BackupScheduleService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -34,87 +38,104 @@ class BackupController extends Controller
         ");
     }
 
-    public function index()
+   public function index(BackupService $backupService)
+{
+    $settings = BackupSetting::current();
+
+    $backups = collect(File::files($backupService->directory()))
+        ->filter(function ($file) {
+            return strtolower($file->getExtension()) === 'sqlite';
+        })
+        ->map(function ($file) {
+            return [
+                'name' => $file->getFilename(),
+                'date' => Carbon::createFromTimestamp(
+                    $file->getMTime(),
+                    'Asia/Manila'
+                ),
+                'size' => number_format(
+                    $file->getSize() / 1024,
+                    2
+                ) . ' KB',
+            ];
+        })
+        ->sortByDesc('date')
+        ->values();
+
+    return view('backups.index', compact('backups', 'settings'));
+}
+   
+    public function store(BackupService $backupService)
     {
-        $this->initialize();
-
-        $backups = DB::connection('backup')
-            ->table('backups')
-            ->orderByDesc('id')
-            ->get();
-
-        return view('backup', compact('backups'));
-    }
-
-    public function store()
-    {
-        $this->initialize();
-
-        $filename = 'backup_' . now()->format('Y-m-d_His')
-            . '_' . Str::random(8) . '.sqlite';
-
-        $destination = database_path('backups/' . $filename);
-
-        $source = null;
-        $backup = null;
-
         try {
-            $source = new SQLite3(
-                DB::connection('sqlite')->getDatabaseName(),
-                SQLITE3_OPEN_READONLY
+            $backupService->create(
+                'manual',
+                auth()->id()
             );
 
-            $backup = new SQLite3($destination);
-
-            $source->enableExceptions(true);
-            $backup->enableExceptions(true);
-
-            $source->busyTimeout(5000);
-            $backup->busyTimeout(5000);
-
-            if (!$source->backup($backup)) {
-                throw new RuntimeException('Backup failed.');
-            }
-
-            if ($backup->querySingle('PRAGMA integrity_check') !== 'ok') {
-                throw new RuntimeException('Backup integrity check failed.');
-            }
-
-            $backup->close();
-            $backup = null;
-
-            $source->close();
-            $source = null;
-
-            $checksum = hash_file('sha256', $destination);
-
-            if ($checksum === false) {
-                throw new RuntimeException('Checksum generation failed.');
-            }
-
-            DB::connection('backup')->table('backups')->insert([
-                'filename'   => $filename,
-                'size'       => File::size($destination),
-                'created_by' => auth()->user()->name,
-                'type'       => 'manual',
-                'checksum'   => $checksum,
-                'created_at' => now()->toDateTimeString(),
-            ]);
-
-            return back()->with('success', 'Backup created successfully.');
+            return back()->with(
+                'status',
+                'Backup created successfully.'
+            );
 
         } catch (Throwable $e) {
-            $backup?->close();
-            $source?->close();
-
-            File::delete($destination);
-
             report($e);
 
-            return back()->with('error', 'Unable to create database backup.');
+            return back()->withErrors([
+                'backup' => 'Unable to create database backup.',
+            ]);
         }
-    }    
-        private function validateBackup(string $path): void
+    }
+
+    public function updateSettings(
+    Request $request,
+    BackupScheduleService $scheduleService
+) {
+    $validated = $request->validate([
+        'enabled' => ['required', 'boolean'],
+        'frequency' => ['required', 'in:daily,weekly,monthly'],
+        'backup_time' => ['required', 'date_format:H:i'],
+        'day_of_week' => ['nullable', 'required_if:frequency,weekly', 'integer', 'between:0,6'],
+        'day_of_month' => ['nullable', 'required_if:frequency,monthly', 'integer', 'between:1,31'],
+        'retention_days' => ['required', 'in:7,15,30,60,90,forever'],
+    ]);
+
+    try {
+        $settings = BackupSetting::current();
+
+        $settings->update([
+            'enabled' => $request->boolean('enabled'),
+            'frequency' => $validated['frequency'],
+            'backup_time' => $validated['backup_time'] . ':00',
+            'day_of_week' => $validated['frequency'] === 'weekly'
+                ? $validated['day_of_week']
+                : null,
+            'day_of_month' => $validated['frequency'] === 'monthly'
+                ? $validated['day_of_month']
+                : null,
+            'retention_days' => $validated['retention_days'] === 'forever'
+                ? null
+                : (int) $validated['retention_days'],
+           'timezone' => 'Asia/Manila',
+        ]);
+
+        $scheduleService->refreshNextRun($settings);
+
+        return back()->with(
+            'status',
+            'Automatic backup settings updated successfully.'
+        );
+
+    } catch (Throwable $e) {
+        report($e);
+
+        return back()->withErrors([
+            'backup' => 'Unable to update automatic backup settings.',
+        ]);
+    }
+}
+
+    private function validateBackup(string $path): void
 {
     $database = new SQLite3($path, SQLITE3_OPEN_READONLY);
     $database->enableExceptions(true);
