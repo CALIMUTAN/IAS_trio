@@ -19,12 +19,32 @@
             <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
         </div>
 
-        <div>
+                <div>
             <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
-        </div>
 
+            <x-text-input
+                id="update_password_password"
+                name="password"
+                type="password"
+                class="mt-1 block w-full"
+                autocomplete="new-password"
+            />
+
+            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
+
+            <!-- Password Requirements -->
+            <div class="mt-3 text-sm text-gray-500">
+                <p class="mb-2 font-medium">Password must contain:</p>
+
+                <ul class="space-y-1">
+                    <li id="req-length" class="text-red-500">●  At least 8 characters</li>
+                    <li id="req-uppercase" class="text-red-500">●  One uppercase letter</li>
+                    <li id="req-lowercase" class="text-red-500">●  One lowercase letter</li>
+                    <li id="req-number" class="text-red-500">●  One number</li>
+                    <li id="req-special" class="text-red-500">●  One special character</li>
+                </ul>
+            </div>
+        </div>
         <div>
             <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
             <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
