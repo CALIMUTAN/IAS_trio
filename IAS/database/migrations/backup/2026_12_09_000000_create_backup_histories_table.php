@@ -12,12 +12,17 @@ return new class extends Migration
     {
         Schema::connection('backup')->create('backup_histories', function (Blueprint $table) {
             $table->id();
-            $table->string('file_name')->unique();
+            $table->string('filename')->unique();
             $table->string('type')->default('manual');
-            $table->unsignedBigInteger('size')->default(0);
+            $table->string('status')->default('pending');
+            $table->unsignedBigInteger('file_size')->default(0);
             $table->unsignedBigInteger('created_by')->nullable();
             $table->string('created_by_name')->nullable();
             $table->string('created_by_role')->nullable();
+            $table->text('error_message')->nullable();
+            $table->timestamp('scheduled_for')->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->timestamp('deleted_at')->nullable();
             $table->timestamps();
         });
     }

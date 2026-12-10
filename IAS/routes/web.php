@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 // Home page
 Route::redirect('/', '/dashboard');
-    
+
 Route::middleware('auth')->group(function () {
 
     // Redirect users according to their role
@@ -47,13 +47,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])
             ->name('users.role');
 
-        // Backup and restore
-        Route::get('/backups', [BackupController::class, 'index'])
-            ->name('backups.index');
-
-        Route::post('/backups', [BackupController::class, 'store'])
-            ->name('backups.store');
-
+        // Backup management: SUPER ADMIN ONLY
         Route::get('/backups/{file}/download', [BackupController::class, 'download'])
             ->name('backups.download');
 
@@ -62,9 +56,20 @@ Route::middleware('auth')->group(function () {
 
         Route::delete('/backups/{file}', [BackupController::class, 'destroy'])
             ->name('backups.destroy');
-    
-        Route::post('/backups/settings', [BackupController::class,'updateSettings'])
-        ->name('backups.settings');
+
+        Route::post('/backups/settings', [BackupController::class, 'updateSettings'])
+            ->name('backups.settings');
+    });
+
+
+    // BACKUP ACCESS AND CREATION: ADMIN + SUPER ADMIN
+    Route::middleware('role:admin,super_admin')->group(function () {
+
+        Route::get('/backups', [BackupController::class, 'index'])
+            ->name('backups.index');
+
+        Route::post('/backups', [BackupController::class, 'store'])
+            ->name('backups.store');
     });
 
 
@@ -137,34 +142,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
             ->name('categories.destroy');
     });
-
-// BACKUP: ADMIN + SUPER ADMIN
-Route::middleware('role:admin,super_admin')->group(function () {
-
-    Route::get('/backup', [BackupController::class, 'index'])
-        ->name('backup.index');
-
-    Route::post('/backup', [BackupController::class, 'store'])
-        ->name('backup.store');
-
-});
-
-// RESTORE AND BACKUP MANAGEMENT: SUPER ADMIN ONLY
-Route::middleware('role:super_admin')->group(function () {
-
-    Route::get('/backup/{backup}/download', [BackupController::class, 'download'])
-        ->name('backup.download');
-
-    Route::post('/backup/{backup}/restore', [BackupController::class, 'restore'])
-        ->name('backup.restore');
-
-    Route::delete('/backup/{backup}', [BackupController::class, 'destroy'])
-        ->name('backup.destroy');
-
-    Route::post('/backup/upload', [BackupController::class, 'upload'])
-        ->name('backup.upload');
-
-});
 
 });
 
