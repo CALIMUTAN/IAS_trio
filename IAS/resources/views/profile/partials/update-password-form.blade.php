@@ -1,4 +1,4 @@
-<section id="update-password">
+<section>
     <header>
         <h2 class="text-lg font-medium text-gray-900">
             {{ __('Update Password') }}
@@ -39,21 +39,10 @@
                     x-data="{ show: true }"
                     x-show="show"
                     x-transition
-                    x-init="setTimeout(() => show = false, 5000)"
-                    class="text-sm font-medium text-green-600"
-                >{{ __('Password changed successfully.') }}</p>
+                    x-init="setTimeout(() => show = false, 2000)"
+                    class="text-sm text-gray-600"
+                >{{ __('Saved.') }}</p>
             @endif
         </div>
     </form>
 </section>
-
-@if (session('status') === 'password-updated' || $errors->updatePassword->isNotEmpty())
-    <script>
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                document.getElementById('update-password')
-                    ?.scrollIntoView({ block: 'center' });
-            }, 100);
-        });
-    </script>
-@endif
