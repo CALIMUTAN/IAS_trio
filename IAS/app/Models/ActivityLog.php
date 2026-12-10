@@ -17,8 +17,16 @@ use Illuminate\Database\Eloquent\Model;
 class ActivityLog extends Model
 {
     /**
-     * Relationship to the user who performed the activity.
+     * The action text is stored encrypted (AES-256-CBC) and decrypted
+     * automatically when read, so the activity pages need no changes.
      */
+    protected function casts(): array
+    {
+        return [
+            'action' => 'encrypted',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
