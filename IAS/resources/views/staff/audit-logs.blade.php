@@ -1,12 +1,49 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-900">My Audit Log</h2>
+        <h2 class="font-semibold text-xl text-gray-800">My Audit Log</h2>
     </x-slot>
 
-    @include('audit._logs', [
-        'tab'      => $tab,
-        'logs'     => $logs,
-        'route'    => route('staff.audit-logs'),
-        'showUser' => false,
-    ])
+    <div class="py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="mb-4">
+                <a href="{{ route('staff.dashboard') }}"
+                   class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    &larr; Back to Dashboard
+                </a>
+            </div>
+
+            <div class="bg-white shadow rounded overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-gray-50 text-left text-gray-600">
+                        <tr>
+                            <th class="px-6 py-3">Date</th>
+                            <th class="px-6 py-3">Activity</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        @forelse ($logs as $log)
+                            <tr>
+                                <td class="px-6 py-3 whitespace-nowrap">
+                                    {{ $log->created_at->format('M d, Y h:i A') }}
+                                </td>
+                                <td class="px-6 py-3">{{ $log->action }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="2" class="px-6 py-6 text-center text-gray-500">
+                                    No activity yet.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4">
+                {{ $logs->links() }}
+            </div>
+
+        </div>
+    </div>
 </x-app-layout>
