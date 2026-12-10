@@ -44,13 +44,6 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
    
-          // Backup history database
-        'backup' => [
-            'driver' => 'sqlite',
-            'database' => database_path('backup_history.sqlite'),
-            'prefix' => '',
-            'foreign_key_constraints' => true,
-        ],
 
 
         'mysql' => [

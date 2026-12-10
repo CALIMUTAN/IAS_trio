@@ -118,33 +118,7 @@ Route::middleware('auth')->group(function () {
             ->name('categories.destroy');
     });
 
-// BACKUP: ADMIN + SUPER ADMIN
-Route::middleware('role:admin,super_admin')->group(function () {
 
-    Route::get('/backup', [BackupController::class, 'index'])
-        ->name('backup.index');
-
-    Route::post('/backup', [BackupController::class, 'store'])
-        ->name('backup.store');
-
-});
-
-// RESTORE AND BACKUP MANAGEMENT: SUPER ADMIN ONLY
-Route::middleware('role:super_admin')->group(function () {
-
-    Route::get('/backup/{backup}/download', [BackupController::class, 'download'])
-        ->name('backup.download');
-
-    Route::post('/backup/{backup}/restore', [BackupController::class, 'restore'])
-        ->name('backup.restore');
-
-    Route::delete('/backup/{backup}', [BackupController::class, 'destroy'])
-        ->name('backup.destroy');
-
-    Route::post('/backup/upload', [BackupController::class, 'upload'])
-        ->name('backup.upload');
-
-});
 
 });
 
