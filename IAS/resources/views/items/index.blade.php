@@ -24,7 +24,23 @@
                 </div>
             @endforeach
         </div>
+        <div class="py-6 max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-4">
 
+    {{-- Back to dashboard --}}
+    <div>
+        <a href="{{ route('dashboard') }}"
+           class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50">
+            &larr; Back to Dashboard
+        </a>
+    </div>
+
+    @if (session('ok'))
+        <div class="p-3 bg-green-100 text-green-800 rounded">
+            {{ session('ok') }}
+        </div>
+    @endif
+
+    {{-- the rest of your file stays the same --}}
         {{-- Search / filter --}}
         <form method="GET" class="flex flex-wrap gap-2">
             <input
@@ -41,8 +57,8 @@
             >
                 <option value="">All categories</option>
                 @foreach ($categories as $c)
-                    <option value="{{ $c }}" @selected(request('category') === $c)>
-                        {{ $c }}
+                    <option value="{{ $c->id }}" @selected((string) request('category') === (string) $c->id)>
+                        {{ $c->name }}
                     </option>
                 @endforeach
             </select>
@@ -95,7 +111,7 @@
                             <td class="p-3">
                                 <div class="flex flex-wrap gap-2">
 
-                                    {{-- All roles: Stock In --}}
+                                    {{-- Stock In --}}
                                     @can('stockIn', $item)
                                         <form method="POST"
                                               action="{{ route('items.stockIn', $item) }}"
@@ -115,7 +131,7 @@
                                         </form>
                                     @endcan
 
-                                    {{-- All roles: Stock Out --}}
+                                    {{-- Stock Out --}}
                                     @can('stockOut', $item)
                                         <form method="POST"
                                               action="{{ route('items.stockOut', $item) }}"
@@ -137,7 +153,7 @@
                                         </form>
                                     @endcan
 
-                                    {{-- Admin and Super Admin: Edit --}}
+                                    {{-- Edit --}}
                                     @can('update', $item)
                                         <a href="{{ route('items.edit', $item) }}"
                                            class="px-2 py-1 border rounded">
@@ -145,7 +161,7 @@
                                         </a>
                                     @endcan
 
-                                    {{-- Super Admin only: Delete --}}
+                                    {{-- Delete --}}
                                     @can('delete', $item)
                                         <form method="POST"
                                               action="{{ route('items.destroy', $item) }}"
