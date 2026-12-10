@@ -1,10 +1,10 @@
 <?php
 
-use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\UserController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -31,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
 
-    // SUPER ADMIN DASHBOARD, USER MANAGEMENT AND BACKUP
+    // SUPER ADMIN DASHBOARD AND USER MANAGEMENT
     Route::middleware('role:super_admin')->group(function () {
 
         Route::get('/superadmin/dashboard', function () {
