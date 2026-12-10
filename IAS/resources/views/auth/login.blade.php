@@ -119,14 +119,47 @@
                 </div>
 
                 <!-- Login button -->
-                <button type="submit"
-                        class="box-border block w-full cursor-pointer rounded-[10px] border-0 bg-black px-[17px] py-[15px] text-sm font-semibold text-white transition-colors hover:bg-[#625cd8] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#625cd8]/40 focus-visible:ring-offset-2">
+                <button id="loginButton" type="submit"
+                        class="box-border block w-full cursor-pointer rounded-[10px] border-0 bg-black px-[17px] py-[15px] text-sm font-semibold text-white transition-colors hover:bg-[#625cd8] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#625cd8]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black">
                     Log in
                 </button>
             </form>
 
         </div>
     </div>
+
+    {{-- Live lockout countdown (cosmetic; the server enforces the real lock) --}}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            let node, target = null, secs = 0;
+
+            while ((node = walker.nextNode())) {
+                const m = node.textContent.match(/Too many login attempts.*?(\d+)\s*seconds?/i);
+                if (m) { target = node; secs = parseInt(m[1], 10); break; }
+            }
+            if (!target) return;
+
+            const btn = document.getElementById('loginButton');
+            if (btn) btn.disabled = true;
+
+            let timer;
+            const tick = () => {
+                if (secs <= 0) {
+                    target.textContent = 'You can try logging in again.';
+                    if (btn) btn.disabled = false;
+                    clearInterval(timer);
+                    return;
+                }
+                target.textContent =
+                    `Too many login attempts. Please try again in ${secs} second${secs === 1 ? '' : 's'}.`;
+                secs--;
+            };
+
+            tick();
+            timer = setInterval(tick, 1000);
+        });
+    </script>
 
 </body>
 </html>
