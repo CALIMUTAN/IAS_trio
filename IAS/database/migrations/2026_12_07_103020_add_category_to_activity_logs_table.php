@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -8,33 +9,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasColumn('activity_logs', 'category')) {
-            Schema::table('activity_logs', function (Blueprint $table) {
-                $table->string('category')->default('activity');
-            });
-        }
-
-        if (!Schema::hasColumn('activity_logs', 'description')) {
-            Schema::table('activity_logs', function (Blueprint $table) {
-                $table->text('description')->nullable();
-            });
-        }
-
-        if (!Schema::hasColumn('activity_logs', 'ip_address')) {
-            Schema::table('activity_logs', function (Blueprint $table) {
-                $table->string('ip_address', 45)->nullable();
-            });
-        }
-
-        if (!Schema::hasColumn('activity_logs', 'user_agent')) {
-            Schema::table('activity_logs', function (Blueprint $table) {
-                $table->string('user_agent', 255)->nullable();
-            });
-        }
+        Schema::table('activity_logs', function (Blueprint $table) {
+            $table->string('category')->nullable()->after('action');
+        });
     }
 
     public function down(): void
     {
-        // Intentionally preserve activity log columns.
+        Schema::table('activity_logs', function (Blueprint $table) {
+            $table->dropColumn('category');
+        });
     }
 };
