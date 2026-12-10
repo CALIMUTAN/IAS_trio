@@ -32,7 +32,7 @@ class User extends Authenticatable
     {
         return $this->role === 'super_admin';
     }
-    public function auditLogs() { return $this->hasMany(AuditLog::class); }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -41,8 +41,9 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'email_verified_at'    => 'datetime',
+            'password'             => 'hashed',
+            'must_change_password' => 'boolean',
         ];
     }
 }

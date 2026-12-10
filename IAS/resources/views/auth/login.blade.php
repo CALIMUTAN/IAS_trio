@@ -56,47 +56,46 @@
                         autocomplete="current-password"
                         class="box-border block w-full rounded-[10px] border border-gray-300 bg-white px-3.5 py-3 pr-12 text-sm shadow-none focus:border-[#625cd8] focus:outline-none focus:ring-[3px] focus:ring-[#625cd8]/15"
                     >
-
-                    <button
-                        id="togglePassword"
-                        type="button"
-                        aria-label="Show password"
-                        aria-pressed="false"
-                        class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#625cd8]"
+                <button
+                    id="togglePassword"
+                    type="button"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                    class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#625cd8]"
+                >
+                    {{-- Crossed-out eye: password is hidden --}}
+                    <svg
+                        id="showPasswordIcon"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        class="h-5 w-5"
+                        aria-hidden="true"
                     >
-                        {{-- Open eye: password is hidden --}}
-                        <svg
-                            id="showPasswordIcon"
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            class="h-5 w-5"
-                            aria-hidden="true"
-                        >
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7Z" />
-                            <circle cx="12" cy="12" r="3" />
-                        </svg>
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.25 0 9.75 7 9.75 7a16.7 16.7 0 0 1-3.2 4.1M6.2 6.2C3.7 7.8 2.25 12 2.25 12s3.5 7 9.75 7a10.9 10.9 0 0 0 2.1-.2" />
+                    </svg>
 
-                        {{-- Crossed-out eye: password is visible --}}
-                        <svg
-                            id="hidePasswordIcon"
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            class="hidden h-5 w-5"
-                            aria-hidden="true"
-                        >
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.25 0 9.75 7 9.75 7a16.7 16.7 0 0 1-3.2 4.1M6.2 6.2C3.7 7.8 2.25 12 2.25 12s3.5 7 9.75 7a10.9 10.9 0 0 0 2.1-.2" />
-                        </svg>
-                    </button>
+                    {{-- Open eye: password is visible --}}
+                    <svg
+                        id="hidePasswordIcon"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        class="hidden h-5 w-5"
+                        aria-hidden="true"
+                    >
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
                 </div>
 
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
@@ -130,3 +129,4 @@
 
 </body>
 </html>
+
