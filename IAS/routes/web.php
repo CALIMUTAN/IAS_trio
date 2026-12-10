@@ -1,13 +1,14 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\UserController;
-use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+
 
 // Home page
 Route::redirect('/', '/dashboard');
@@ -30,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
 
-    // SUPER ADMIN DASHBOARD AND USER MANAGEMENT
+    // SUPER ADMIN DASHBOARD, USER MANAGEMENT AND BACKUP
     Route::middleware('role:super_admin')->group(function () {
 
         Route::get('/superadmin/dashboard', function () {
@@ -45,6 +46,30 @@ Route::middleware('auth')->group(function () {
 
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])
             ->name('users.role');
+
+        // Backup management: SUPER ADMIN ONLY
+        Route::get('/backups/{file}/download', [BackupController::class, 'download'])
+            ->name('backups.download');
+
+        Route::post('/backups/{file}/restore', [BackupController::class, 'restore'])
+            ->name('backups.restore');
+
+        Route::delete('/backups/{file}', [BackupController::class, 'destroy'])
+            ->name('backups.destroy');
+
+        Route::post('/backups/settings', [BackupController::class, 'updateSettings'])
+            ->name('backups.settings');
+    });
+
+
+    // BACKUP ACCESS AND CREATION: ADMIN + SUPER ADMIN
+    Route::middleware('role:admin,super_admin')->group(function () {
+
+        Route::get('/backups', [BackupController::class, 'index'])
+            ->name('backups.index');
+
+        Route::post('/backups', [BackupController::class, 'store'])
+            ->name('backups.store');
     });
 
 
@@ -96,12 +121,10 @@ Route::middleware('auth')->group(function () {
         ->name('items.stockOut');
 
 
-    // ACTIVITY: ADMIN + SUPER ADMIN
-    Route::middleware('role:admin,super_admin')->get('activity', function () {
-        return view('activity', [
-            'logs' => ActivityLog::with('user')->latest()->paginate(30),
-        ]);
-    })->name('activity');
+    // AUDIT LOG (login activity + activity tabs): ADMIN + SUPER ADMIN
+    Route::middleware('role:admin,super_admin')
+        ->get('activity', [AuditLogController::class, 'all'])
+        ->name('activity');
 
 
     // CATEGORIES: ADMIN + SUPER ADMIN

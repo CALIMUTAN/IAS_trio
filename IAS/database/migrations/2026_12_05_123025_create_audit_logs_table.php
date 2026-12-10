@@ -6,29 +6,34 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('audit_logs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('action');                 // e.g. login, checkout, profile_updated
-            $table->text('description')->nullable();
-            $table->nullableMorphs('auditable');      // optional: the item/model affected
-            $table->string('ip_address', 45)->nullable();
-            $table->timestamps();
+        Schema::table('activity_logs', function (Blueprint $table) {
+            // 'auth' = login / logout / failed login, 'activity' = everything else (items, categories...)
+            if (! Schema::hasColumn('activity_logs', 'category')) {
+                $table->string('category', 20)->default('activity')->index();
+            }
+            if (! Schema::hasColumn('activity_logs', 'description')) {
+                $table->text('description')->nullable();
+            }
+            if (! Schema::hasColumn('activity_logs', 'ip_address')) {
+                $table->string('ip_address', 45)->nullable();
+            }
+            if (! Schema::hasColumn('activity_logs', 'user_agent')) {
+                $table->string('user_agent', 255)->nullable();
+            }
+        });
 
-            $table->index(['user_id', 'created_at']);
+        // Failed logins with an unknown email have no user, so user_id must allow null
+        Schema::table('activity_logs', function (Blueprint $table) {
+            $table->unsignedBigInteger('user_id')->nullable()->change();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('audit_logs');
+        Schema::table('activity_logs', function (Blueprint $table) {
+            $table->dropColumn(['category', 'description', 'ip_address', 'user_agent']);
+        });
     }
 };
