@@ -56,46 +56,47 @@
                         autocomplete="current-password"
                         class="box-border block w-full rounded-[10px] border border-gray-300 bg-white px-3.5 py-3 pr-12 text-sm shadow-none focus:border-[#625cd8] focus:outline-none focus:ring-[3px] focus:ring-[#625cd8]/15"
                     >
-                <button
-                    id="togglePassword"
-                    type="button"
-                    aria-label="Show password"
-                    aria-pressed="false"
-                    class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#625cd8]"
-                >
-                    {{-- Crossed-out eye: password is hidden --}}
-                    <svg
-                        id="showPasswordIcon"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        class="h-5 w-5"
-                        aria-hidden="true"
-                    >
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.25 0 9.75 7 9.75 7a16.7 16.7 0 0 1-3.2 4.1M6.2 6.2C3.7 7.8 2.25 12 2.25 12s3.5 7 9.75 7a10.9 10.9 0 0 0 2.1-.2" />
-                    </svg>
 
-                    {{-- Open eye: password is visible --}}
-                    <svg
-                        id="hidePasswordIcon"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        class="hidden h-5 w-5"
-                        aria-hidden="true"
+                    <button
+                        id="togglePassword"
+                        type="button"
+                        aria-label="Show password"
+                        aria-pressed="false"
+                        class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#625cd8]"
                     >
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7Z" />
-                        <circle cx="12" cy="12" r="3" />
-                    </svg>
-                </button>
+                        {{-- Open eye: password is hidden --}}
+                        <svg
+                            id="showPasswordIcon"
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            class="h-5 w-5"
+                            aria-hidden="true"
+                        >
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7Z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+
+                        {{-- Crossed-out eye: password is visible --}}
+                        <svg
+                            id="hidePasswordIcon"
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            class="hidden h-5 w-5"
+                            aria-hidden="true"
+                        >
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.25 0 9.75 7 9.75 7a16.7 16.7 0 0 1-3.2 4.1M6.2 6.2C3.7 7.8 2.25 12 2.25 12s3.5 7 9.75 7a10.9 10.9 0 0 0 2.1-.2" />
+                        </svg>
+                    </button>
                 </div>
 
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
@@ -118,8 +119,8 @@
                 </div>
 
                 <!-- Login button -->
-                <button type="submit"
-                        class="box-border block w-full cursor-pointer rounded-[10px] border-0 bg-black px-[17px] py-[15px] text-sm font-semibold text-white transition-colors hover:bg-[#625cd8] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#625cd8]/40 focus-visible:ring-offset-2">
+                <button id="loginButton" type="submit"
+                        class="box-border block w-full cursor-pointer rounded-[10px] border-0 bg-black px-[17px] py-[15px] text-sm font-semibold text-white transition-colors hover:bg-[#625cd8] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#625cd8]/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black">
                     Log in
                 </button>
             </form>
@@ -127,6 +128,38 @@
         </div>
     </div>
 
+    {{-- Live lockout countdown (cosmetic; the server enforces the real lock) --}}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            let node, target = null, secs = 0;
+
+            while ((node = walker.nextNode())) {
+                const m = node.textContent.match(/Too many login attempts.*?(\d+)\s*seconds?/i);
+                if (m) { target = node; secs = parseInt(m[1], 10); break; }
+            }
+            if (!target) return;
+
+            const btn = document.getElementById('loginButton');
+            if (btn) btn.disabled = true;
+
+            let timer;
+            const tick = () => {
+                if (secs <= 0) {
+                    target.textContent = 'You can try logging in again.';
+                    if (btn) btn.disabled = false;
+                    clearInterval(timer);
+                    return;
+                }
+                target.textContent =
+                    `Too many login attempts. Please try again in ${secs} second${secs === 1 ? '' : 's'}.`;
+                secs--;
+            };
+
+            tick();
+            timer = setInterval(tick, 1000);
+        });
+    </script>
+
 </body>
 </html>
-
