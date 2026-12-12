@@ -1,14 +1,14 @@
+
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\UserController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
-
 
 // Home page
 Route::redirect('/', '/dashboard');
@@ -31,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
 
-    // SUPER ADMIN DASHBOARD AND USER MANAGEMENT
+    // SUPER ADMIN: DASHBOARD, USER MANAGEMENT, BACKUP DOWNLOAD / RESTORE / DELETE
     Route::middleware('role:super_admin')->group(function () {
 
         Route::get('/superadmin/dashboard', function () {
@@ -47,29 +47,22 @@ Route::middleware('auth')->group(function () {
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])
             ->name('users.role');
 
-        // Backup management: SUPER ADMIN ONLY
-        Route::get('/backups/{file}/download', [BackupController::class, 'download'])
+        // Super Admin only: download, restore, delete
+        Route::get('/backups/{backup}/download', [BackupController::class, 'download'])
+            ->whereNumber('backup')
             ->name('backups.download');
 
-        Route::post('/backups/{file}/restore', [BackupController::class, 'restore'])
+        Route::post('/backups/{backup}/restore', [BackupController::class, 'restore'])
+            ->whereNumber('backup')
             ->name('backups.restore');
 
-        Route::delete('/backups/{file}', [BackupController::class, 'destroy'])
+        Route::delete('/backups/{backup}', [BackupController::class, 'destroy'])
+            ->whereNumber('backup')
             ->name('backups.destroy');
 
-        Route::post('/backups/settings', [BackupController::class, 'updateSettings'])
-            ->name('backups.settings');
-    });
-
-
-    // BACKUP ACCESS AND CREATION: ADMIN + SUPER ADMIN
-    Route::middleware('role:admin,super_admin')->group(function () {
-
-        Route::get('/backups', [BackupController::class, 'index'])
-            ->name('backups.index');
-
-        Route::post('/backups', [BackupController::class, 'store'])
-            ->name('backups.store');
+        // Super Admin only: upload backup
+        Route::post('/backups/upload', [BackupController::class, 'upload'])
+            ->name('backups.upload');
     });
 
 
@@ -141,6 +134,17 @@ Route::middleware('auth')->group(function () {
 
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
             ->name('categories.destroy');
+    });
+
+
+    // BACKUP: ADMIN + SUPER ADMIN can view the list and create a backup
+    Route::middleware('role:admin,super_admin')->group(function () {
+
+        Route::get('/backups', [BackupController::class, 'index'])
+            ->name('backups.index');
+
+        Route::post('/backups', [BackupController::class, 'store'])
+            ->name('backups.store');
     });
 
 });
