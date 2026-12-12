@@ -3,11 +3,20 @@
         <h2 class="text-xl font-semibold text-gray-900">Backup &amp; Restore</h2>
     </x-slot>
 
+    @php $isSuperAdmin = auth()->user()->role === 'super_admin'; @endphp
+
     <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
 
-        @if (session('status'))
+        {{-- The controller flashes "success" and "error" (store() also uses "status") --}}
+        @if (session('success') || session('status'))
             <div role="status" class="rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900">
-                {{ session('status') }}
+                {{ session('success') ?? session('status') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+                {{ session('error') }}
             </div>
         @endif
 
@@ -53,53 +62,58 @@
                         @forelse ($backups as $b)
                             <tr class="hover:bg-gray-50">
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-600">
-                                    {{ $b['date']->format('M j, Y g:i A') }}
+                                    {{ $b->date->format('M j, Y g:i A') }}
                                 </td>
                                 <td class="px-6 py-4 text-gray-900">
-                                    {{ $b['name'] }}
+                                    {{ $b->filename }}
 
                                     <span class="ml-2 rounded-full border border-gray-300 px-2 py-0.5 text-xs text-gray-600">
-                                        @if (str_ends_with($b['name'], '_automatic.sqlite'))
+                                        @if ($b->type === 'automatic')
                                             Automatic
-                                        @elseif (str_ends_with($b['name'], '_pre-restore.sqlite'))
-                                            Before restore
+                                        @elseif ($b->type === 'safety')
+                                            restored
                                         @else
                                             Manual
                                         @endif
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-6 py-4 text-gray-600">{{ $b['size'] }}</td>
+                                <td class="whitespace-nowrap px-6 py-4 text-gray-600">{{ $b->formatted_size }}</td>
                                 <td class="px-6 py-4">
-                                    <div class="flex flex-wrap items-center gap-2">
+                                    @if ($isSuperAdmin)
+                                        <div class="flex flex-wrap items-center gap-2">
 
-                                        <a href="{{ route('backups.download', $b['name']) }}"
-                                           class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-50">
-                                            Download
-                                        </a>
+                                            {{-- Routes expect the numeric ID, not the filename --}}
+                                            <a href="{{ route('backups.download', $b->id) }}"
+                                               class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-50">
+                                                Download
+                                            </a>
 
-                                        <form method="POST" action="{{ route('backups.restore', $b['name']) }}"
-                                              class="flex items-center gap-2"
-                                              onsubmit="return confirm('Restore this backup? Current data will be replaced. A safety backup is made first.');">
-                                            @csrf
-                                            <input type="password" name="password" required placeholder="Your password"
-                                                   aria-label="Confirm your password to restore {{ $b['name'] }}"
-                                                   class="w-36 rounded-lg border border-gray-300 px-2 py-1.5 text-xs focus:border-black focus:outline-none focus:ring-2 focus:ring-black/15">
-                                            <button type="submit"
-                                                    class="rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800">
-                                                Restore
-                                            </button>
-                                        </form>
+                                            <form method="POST" action="{{ route('backups.restore', $b->id) }}"
+                                                  class="flex items-center gap-2"
+                                                  onsubmit="return confirm('Restore this backup? Current data will be replaced. A safety backup is made first.');">
+                                                @csrf
+                                                <input type="password" name="password" required placeholder="Your password"
+                                                       aria-label="Confirm your password to restore {{ $b->filename }}"
+                                                       class="w-36 rounded-lg border border-gray-300 px-2 py-1.5 text-xs focus:border-black focus:outline-none focus:ring-2 focus:ring-black/15">
+                                                <button type="submit"
+                                                        class="rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800">
+                                                    Restore
+                                                </button>
+                                            </form>
 
-                                        <form method="POST" action="{{ route('backups.destroy', $b['name']) }}"
-                                              onsubmit="return confirm('Delete this backup file?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100">
-                                                Delete
-                                            </button>
-                                        </form>
-                                    </div>
+                                            <form method="POST" action="{{ route('backups.destroy', $b->id) }}"
+                                                  onsubmit="return confirm('Delete this backup file?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        class="rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-gray-500">Super admin only</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
