@@ -147,6 +147,9 @@ class ItemController extends Controller
             $this->syncStatus($item);
         });
 
+        // FIX: reload so "New quantity" shows the updated number
+        $item->refresh();
+
         ActivityLog::record(
             "Added {$d['quantity']} unit(s) to {$item->name}. New quantity: {$item->quantity}"
         );
@@ -308,6 +311,10 @@ class ItemController extends Controller
         $d = $r->validate([
             'name'        => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'exists:categories,id'],
+            // FIX: these three were missing, which caused "Undefined array key quantity"
+            'quantity'    => ['required', 'integer', 'min:0'],
+            'location'    => ['nullable', 'string', 'max:255'],
+            'status'      => ['nullable', Rule::in(['in_stock', 'out_of_stock', 'repair'])],
             'serial_number' => [
                 'nullable',
                 'string',
