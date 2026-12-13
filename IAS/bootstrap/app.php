@@ -18,7 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Runs on every web request, after the session has started
         $middleware->web(append: [
-            \App\Http\Middleware\ForcePasswordChange::class,
+             \App\Http\Middleware\EnsureAccountIsActive::class,
+             \App\Http\Middleware\ForcePasswordChange::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

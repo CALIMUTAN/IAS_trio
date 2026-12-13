@@ -6,12 +6,28 @@
     $isAuth = $tab === 'auth';
 
     $badge = fn ($action) => match ($action) {
-        'Login'                  => 'bg-black text-white',
-        'Failed login', 'Lockout' => 'border border-red-300 bg-red-50 text-red-800',
-        default                  => 'border border-gray-300 bg-white text-gray-700',
+        'Login' => 'bg-black text-white',
+
+        'Failed login', 'Lockout', 'Login denied',
+        'Deleted', 'Session revoked'
+            => 'border border-red-300 bg-red-50 text-red-800',
+
+        'Suspended'
+            => 'border border-amber-300 bg-amber-50 text-amber-800',
+
+        'Reactivated'
+            => 'border border-green-300 bg-green-50 text-green-800',
+
+        default
+            => 'border border-gray-300 bg-white text-gray-700',
     };
 
-    $isAlert = fn ($action) => in_array($action, ['Failed login', 'Lockout']);
+    $isAlert = fn ($action) => in_array($action, [
+        'Failed login',
+        'Lockout',
+        'Login denied',
+        'Session revoked',
+    ]);
 
     $tabClass = fn ($active) => 'border-b-2 px-1 pb-3 text-sm font-semibold transition '
         . ($active ? 'border-black text-black' : 'border-transparent text-gray-500 hover:text-black');
@@ -25,7 +41,7 @@
     <div class="border-b border-gray-200">
         <nav class="-mb-px flex gap-6" aria-label="Audit log sections">
             <a href="{{ $route }}?tab=auth" class="{{ $tabClass($isAuth) }}"
-               @if ($isAuth) aria-current="page" @endif>Login activity</a>
+               @if ($isAuth) aria-current="page" @endif>Account &amp; Security</a>
             <a href="{{ $route }}?tab=activity" class="{{ $tabClass(! $isAuth) }}"
                @if (! $isAuth) aria-current="page" @endif>Activity</a>
         </nav>
@@ -33,7 +49,7 @@
 
     <p class="text-sm text-gray-600">
         @if ($isAuth)
-            Logins, logouts, failed logins and lockouts.
+            Logins, logouts, failed logins, lockouts and account management actions.
         @else
             Item checkouts, returns, stock changes and other actions.
         @endif
