@@ -46,6 +46,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])
             ->name('users.role');
 
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])
+            ->name('users.destroy');
+
         // Upload backup (static path, declared before the {backup} routes)
         Route::post('/backups/upload', [BackupController::class, 'upload'])
             ->name('backups.upload');
@@ -118,6 +121,16 @@ Route::middleware('auth')->group(function () {
         ->get('activity', [AuditLogController::class, 'all'])
         ->name('activity');
 
+
+    // ACCOUNT SUSPENSION: ADMIN + SUPER ADMIN
+    Route::middleware('role:admin,super_admin')->group(function () {
+
+    Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])
+        ->name('users.suspend');
+
+    Route::patch('/users/{user}/reactivate', [UserController::class, 'reactivate'])
+        ->name('users.reactivate');
+    });
 
     // CATEGORIES: ADMIN + SUPER ADMIN
     Route::middleware('role:admin,super_admin')->group(function () {

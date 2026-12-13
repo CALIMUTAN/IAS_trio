@@ -24,10 +24,12 @@
                 this.open     = true;
                 this.$nextTick(() => this.$refs.cancel.focus());
             },
+
             confirm() {
                 this.open = false;
                 this.form.submit();
             },
+
             cancel() {
                 // put the dropdown back to its old value if a role change was cancelled
                 if (this.select) this.select.value = this.original;
@@ -126,6 +128,8 @@
                             <th class="px-6 py-3 font-semibold">Name</th>
                             <th class="px-6 py-3 font-semibold">Email</th>
                             <th class="px-6 py-3 font-semibold">Role</th>
+                            <th class="px-6 py-3 font-semibold">Status</th>
+                            <th class="px-6 py-3 font-semibold">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200">
@@ -143,10 +147,13 @@
                                 <td class="px-6 py-4 text-gray-600">{{ $u->email }}</td>
 
                                 <td class="px-6 py-4">
-                                    @if ($u->id === auth()->id())
+                                    @if ($u->id === auth()->id() || $u->isSuperAdmin())
                                         <span class="inline-flex items-center gap-2 text-gray-600">
                                             {{ \App\Models\User::ROLES[$u->role] ?? ucfirst($u->role) }}
-                                            <span class="rounded-full bg-black px-2 py-0.5 text-xs font-medium text-white">You</span>
+
+                                            @if ($u->id === auth()->id())
+                                                <span class="rounded-full bg-black px-2 py-0.5 text-xs font-medium text-white">You</span>
+                                            @endif
                                         </span>
                                     @else
                                         <form method="POST" action="{{ route('users.role', $u) }}">
@@ -171,6 +178,105 @@
                                         </form>
                                     @endif
                                 </td>
+
+                                {{-- ============ Account status ============ --}}
+                                <td class="px-6 py-4">
+                                    @if ($u->is_suspended)
+                                        <span class="inline-flex rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">
+                                            Suspended
+                                        </span>
+                                    @else
+                                        <span class="inline-flex rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
+                                            Active
+                                        </span>
+                                    @endif
+                                </td>
+
+                                {{-- ============ Account actions ============ --}}
+                                <td class="px-6 py-4">
+
+                                    @if ($u->id !== auth()->id() && ! $u->isSuperAdmin())
+
+                                        <div class="flex items-center gap-2">
+
+                                            @if ($u->is_suspended)
+
+                                                {{-- Reactivate account --}}
+                                                <form method="POST"
+                                                      action="{{ route('users.reactivate', $u) }}"
+                                                      @submit.prevent="ask({
+                                                          title: 'Reactivate account?',
+                                                          message: 'Are you sure you want to reactivate ' + @js($u->name) + '? This user will regain access to the system.',
+                                                          button: 'Reactivate',
+                                                          form: $el
+                                                      })">
+
+                                                    @csrf
+                                                    @method('PATCH')
+
+                                                    <button type="submit"
+                                                            class="rounded-lg border border-green-300 px-3 py-1.5 text-xs font-semibold text-green-700 transition hover:bg-green-50">
+                                                        Reactivate
+                                                    </button>
+                                                </form>
+
+                                            @else
+
+                                                {{-- Suspend account --}}
+                                                <form method="POST"
+                                                      action="{{ route('users.suspend', $u) }}"
+                                                      @submit.prevent="ask({
+                                                          title: 'Suspend account?',
+                                                          message: 'Are you sure you want to suspend ' + @js($u->name) + '? This user will no longer be able to log in.',
+                                                          button: 'Suspend',
+                                                          form: $el
+                                                      })">
+
+                                                    @csrf
+                                                    @method('PATCH')
+
+                                                    <button type="submit"
+                                                            class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100">
+                                                        Suspend
+                                                    </button>
+                                                </form>
+
+                                            @endif
+
+                                            {{-- Delete account: Super Admin only --}}
+                                            @if (auth()->user()->isSuperAdmin())
+
+                                                <form method="POST"
+                                                      action="{{ route('users.destroy', $u) }}"
+                                                      @submit.prevent="ask({
+                                                          title: 'Delete account?',
+                                                          message: 'Are you sure you want to delete ' + @js($u->name) + '? This account will be removed from User Management.',
+                                                          button: 'Delete',
+                                                          form: $el
+                                                      })">
+
+                                                    @csrf
+                                                    @method('DELETE')
+
+                                                    <button type="submit"
+                                                            class="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50">
+                                                        Delete
+                                                    </button>
+                                                </form>
+
+                                            @endif
+
+                                        </div>
+
+                                    @else
+
+                                        <span class="text-xs text-gray-400">
+                                            Protected
+                                        </span>
+
+                                    @endif
+
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -191,7 +297,9 @@
             <div x-show="open" x-transition
                  class="relative w-full max-w-md rounded-[20px] bg-white p-6 shadow-[0_24px_70px_rgba(0,0,0,0.28)]">
 
-                <span class="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-black text-white">
+                {{-- Original icon: hidden only for Suspend, Reactivate and Delete --}}
+                <span x-show="!['Suspend', 'Reactivate', 'Delete'].includes(button)"
+                      class="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-black text-white">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
                     </svg>
@@ -205,8 +313,12 @@
                             class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-black">
                         Cancel
                     </button>
+
                     <button type="button" @click="confirm()"
-                            class="rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+                            :class="button === 'Delete'
+                                ? 'bg-red-700 hover:bg-red-800'
+                                : 'bg-black hover:bg-gray-800'"
+                            class="rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                             x-text="button"></button>
                 </div>
             </div>
