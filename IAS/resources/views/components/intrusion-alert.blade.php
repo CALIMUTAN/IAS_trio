@@ -1,11 +1,14 @@
 @php
-    $recent = \App\Models\ActivityLog::where('category', 'auth')
-        ->whereIn('action', ['Failed login', 'Lockout'])
-        ->where('created_at', '>=', now()->subDay());
+    $recent = \App\Models\ActivityLog::query()
+        ->where('category', 'auth')
+        ->where('created_at', '>=', now()->subDay())
+        ->latest()
+        ->get();
 
-    $failed   = (clone $recent)->where('action', 'Failed login')->count();
-    $lockouts = (clone $recent)->where('action', 'Lockout')->count();
-    $latest   = (clone $recent)->latest()->first();
+    $alerts = $recent->filter(fn ($log) => in_array($log->action, ['Failed login', 'Lockout'], true));
+    $failed = $alerts->where('action', 'Failed login')->count();
+    $lockouts = $alerts->where('action', 'Lockout')->count();
+    $latest = $alerts->first();
 @endphp
 
 @if ($failed > 0 || $lockouts > 0)
