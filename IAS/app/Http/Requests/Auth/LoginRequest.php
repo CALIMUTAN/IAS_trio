@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\User;
+use App\Models\ActivityLog;
+use Illuminate\Support\Facades\Hash;
 
 class LoginRequest extends FormRequest
 {
@@ -44,12 +47,38 @@ class LoginRequest extends FormRequest
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+   public function authenticate(): void
     {
         // Blocks the request right away if the account is currently locked
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Check if the account is suspended
+        $user = User::where('email', $this->input('email'))->first();
+
+        if (
+            $user &&
+            $user->is_suspended &&
+            Hash::check($this->input('password'), $user->password)
+        ) {
+            ActivityLog::recordAuth(
+                'Login denied',
+                $user->id,
+                'Login attempt denied because the account is suspended.'
+            );
+
+            throw ValidationException::withMessages([
+                'email' => 'Your account has been suspended. Please contact your administrator.',
+            ]);
+        }
+
+        if (! Auth::attempt(
+            [
+                'email' => $this->input('email'),
+                'password' => $this->input('password'),
+                'is_suspended' => false,
+            ],
+            $this->boolean('remember')
+        )) {
             // Count this failure (counter expires after 5 minutes of no failures)
             RateLimiter::hit($this->throttleKey(), 300);
 
@@ -58,7 +87,7 @@ class LoginRequest extends FormRequest
                 RateLimiter::clear($this->throttleKey());
                 RateLimiter::hit($this->lockKey(), self::LOCK_SECONDS);
 
-                // Throws the lockout message (about 60 seconds left)
+                // Throws the lockout message
                 $this->ensureIsNotRateLimited();
             }
 
